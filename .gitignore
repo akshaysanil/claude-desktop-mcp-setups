@@ -1,0 +1,29 @@
+# Disabled third-party Revit extension kept only as a local backup (includes a 28 MB .venv)
+backup_disabled_extensions/
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Office lock / temp files
+~$*
+*.tmp
+
+# Logs and config backups made during testing
+*.log
+*.bak
+
+# Secrets
+.env
+*.pem
+*.key
+credentials*.json
+
+# OS / editor
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.claude/settings.local.json

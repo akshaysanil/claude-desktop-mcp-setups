@@ -1,0 +1,40 @@
+# MCP setups for Claude Desktop
+
+Installers and setup guides that connect Claude Desktop on Windows to design and Office apps through MCP (Model Context Protocol) servers.
+
+## Contents
+
+| Folder | App | MCP server | What's included |
+|---|---|---|---|
+| `autocad/` | AutoCAD | [U-C4N/Autocad-MCP](https://github.com/U-C4N/Autocad-MCP) (PyPI `autocad-mcp-pro`) | `INSTALL-AutoCAD-MCP.bat`, setup and uninstall scripts, setup guides, zipped bundle |
+| `excel/` | Excel | [sbroenne/mcp-server-excel](https://github.com/sbroenne/mcp-server-excel) (ExcelMcp 2.6.13, pinned and checked by SHA-256) | Install and uninstall `.bat` files and scripts, setup guide, zipped bundle |
+| `word/` | Word | [GongRzhe/Office-Word-MCP-Server](https://github.com/GongRzhe/Office-Word-MCP-Server) (PyPI `office-word-mcp-server` 1.1.11) | Install and uninstall `.bat` files and scripts, setup guide, zipped bundle |
+| `revit/` | Revit | pyRevit MCP extension | Setup guide (`.docx`) |
+| `3dsmax/` | 3ds Max | 3ds Max MCP | Setup guide (PDF) |
+
+`MCP_Setup_Guide.pdf` is the general guide that covers all of these.
+
+## Installing on a client PC
+
+1. Copy the app's zip to the client PC and extract it to `C:\Setup Files`.
+2. Close Claude Desktop completely, including its tray icon.
+3. Sign in as the Windows user who uses Claude, then double-click `INSTALL-<App>-MCP.bat`. **Don't** use "Run as administrator", because an elevated window sets up the wrong user profile.
+4. Start Claude Desktop again and check that the server appears under connectors/tools.
+
+Notes:
+
+- You can run the scripts again safely. They update only their own entry in the Claude Desktop config, keep any other MCP servers, and save a backup of the config before each change.
+- Server files are installed under `C:\Tools` or the user's `%LOCALAPPDATA%`, never on the Desktop.
+- To remove a server, run `UNINSTALL-<App>-MCP.bat`. AutoCAD has no uninstall `.bat`, so run `uninstall-autocad-mcp.ps1` instead.
+
+To run a script directly:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\setup-excel-mcp.ps1
+```
+
+## Troubleshooting
+
+- **Config not picked up:** newer Claude Desktop builds read their config from `%LOCALAPPDATA%\Claude-Data\<package>\` and not from `%APPDATA%\Claude`.
+- **Revit fails on first launch with a pywin32 lock error:** install the dependencies by hand first, or use a dedicated venv.
+- **Two Revit MCP extensions conflict:** keep only the official extension. The disabled fork is kept as a local backup and isn't committed to git.
