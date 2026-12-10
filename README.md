@@ -10,6 +10,7 @@ Installers and setup guides that connect Claude Desktop on Windows to design and
 | `excel/` | Excel | [sbroenne/mcp-server-excel](https://github.com/sbroenne/mcp-server-excel) (ExcelMcp 2.6.13, pinned and checked by SHA-256) | Install and uninstall `.bat` files and scripts, setup guide, zipped bundle |
 | `word/` | Word | [GongRzhe/Office-Word-MCP-Server](https://github.com/GongRzhe/Office-Word-MCP-Server) (PyPI `office-word-mcp-server` 1.1.11) | Install and uninstall `.bat` files and scripts, setup guide, zipped bundle |
 | `revit/` | Revit | pyRevit MCP extension | Setup guide (`.docx`) |
+| `sketchup/` | SketchUp | [2ez4gcx/sketchup-mcp](https://github.com/2ez4gcx/sketchup-mcp) (Claude extension `.mcpb` + SU MCP Bridge `.rbz` 1.9.0, pinned and checked by SHA-256) | Install and uninstall `.bat` files and scripts, setup guide, zipped bundle. The last step (Install in Claude's Extensions settings) is one click by the user |
 | `3dsmax/` | 3ds Max | [cl0nazepamm/3dsmax-mcp](https://github.com/cl0nazepamm/3dsmax-mcp) (official Setup.exe 2.0.1, pinned and checked by SHA-256) | Install and uninstall `.bat` files and scripts, setup guide, zipped bundle |
 
 `MCP_Setup_Guide.pdf` is the general guide that covers all of these.
