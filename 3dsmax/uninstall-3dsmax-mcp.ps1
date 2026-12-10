@@ -8,7 +8,7 @@
 $ErrorActionPreference = 'Stop'
 
 $running = Get-Process -Name claude -ErrorAction SilentlyContinue | Where-Object {
-    $_.Path -and ($_.Path -match '\\WindowsApps\\Claude_' -or $_.Path -match '\\AnthropicClaude\\' -or $_.Path -match '\\Programs\\Claude\\')
+    $_.Path -and ($_.Path -match '\\WindowsApps\\[^\\]*Claude_' -or $_.Path -match '\\AnthropicClaude\\' -or $_.Path -match '\\Programs\\Claude\\')
 }
 if ($running) { Write-Warning "Quit Claude Desktop first (system tray icon -> Quit), then run this again."; exit 1 }
 if (Get-Process -Name 3dsmax -ErrorAction SilentlyContinue) { Write-Warning "Save your scene and close 3ds Max first, then run this again."; exit 1 }

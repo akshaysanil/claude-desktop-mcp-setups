@@ -23,7 +23,7 @@ Write-Host "Setting up for Windows user: $env:USERNAME ($env:USERPROFILE)"
 #     Match only the desktop app (not the Claude Code CLI, which is also claude.exe).
 function Get-ClaudeDesktop {
     Get-Process -Name claude -ErrorAction SilentlyContinue | Where-Object {
-        $_.Path -and ($_.Path -match '\\WindowsApps\\Claude_' -or $_.Path -match '\\AnthropicClaude\\' -or $_.Path -match '\\Programs\\Claude\\')
+        $_.Path -and ($_.Path -match '\\WindowsApps\\[^\\]*Claude_' -or $_.Path -match '\\AnthropicClaude\\' -or $_.Path -match '\\Programs\\Claude\\')
     }
 }
 if (Get-ClaudeDesktop) {
