@@ -47,9 +47,29 @@ $env:Path = "$uvBin;$env:Path"
 & $uv --version
 
 # 2. Install the server as a uv tool (uv downloads its own Python if needed; no system Python required)
+#    A server left running by an earlier install (killing Claude does not kill its child processes)
+#    locks ...\uv\tools\autocad-mcp-pro\Scripts, and --force then fails with "Access is denied (os error 5)".
+$toolDir = (& $uv tool dir 2>$null | Select-Object -First 1)
+if (-not $toolDir) { $toolDir = Join-Path $env:APPDATA 'uv\tools' }
+$toolEnv = Join-Path $toolDir.Trim() 'autocad-mcp-pro'
+function Get-AutocadServer {
+    Get-Process -ErrorAction SilentlyContinue | Where-Object {
+        $_.Path -and ($_.Path -like "$toolEnv\*" -or $_.Path -like (Join-Path $uvBin 'autocad-mcp*.exe'))
+    }
+}
+if (Get-AutocadServer) {
+    Write-Host "Stopping an AutoCAD MCP server left running from an earlier install..."
+    Get-AutocadServer | Stop-Process -Force -ErrorAction SilentlyContinue
+    for ($i = 0; $i -lt 20 -and (Get-AutocadServer); $i++) { Start-Sleep -Milliseconds 500 }
+}
+
 Write-Step "Installing autocad-mcp-pro with COM/PDF/Office extras (Python $PythonVersion)"
 & $uv tool install --force --python $PythonVersion "autocad-mcp-pro[com,pdf,office]"
-if ($LASTEXITCODE -ne 0) { throw "uv tool install failed." }
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "`nIf the error above says 'Access is denied', files of the old install are still in use." -ForegroundColor Yellow
+    Write-Host "Restart Windows (or end 'autocad-mcp.exe' and 'python.exe' in Task Manager), then run this again." -ForegroundColor Yellow
+    throw "uv tool install failed."
+}
 $serverExe = Join-Path $uvBin 'autocad-mcp.exe'
 if (-not (Test-Path $serverExe)) { throw "Server exe not found at $serverExe" }
 Write-Host "Server: $serverExe"

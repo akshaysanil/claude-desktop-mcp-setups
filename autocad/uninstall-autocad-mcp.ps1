@@ -32,5 +32,15 @@ foreach ($p in $cands) {
 }
 
 $uv = Join-Path $env:USERPROFILE '.local\bin\uv.exe'
-if (Test-Path $uv) { & $uv tool uninstall autocad-mcp-pro }
+if (Test-Path $uv) {
+    # Stop a server left running (it locks its folder and the uninstall fails with "Access is denied")
+    $toolDir = (& $uv tool dir 2>$null | Select-Object -First 1)
+    if (-not $toolDir) { $toolDir = Join-Path $env:APPDATA 'uv\tools' }
+    $toolEnv = Join-Path $toolDir.Trim() 'autocad-mcp-pro'
+    $exe = Join-Path $env:USERPROFILE '.local\bin\autocad-mcp*.exe'
+    Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and ($_.Path -like "$toolEnv\*" -or $_.Path -like $exe) } |
+        Stop-Process -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Seconds 1
+    & $uv tool uninstall autocad-mcp-pro
+}
 Write-Host "Done."
