@@ -13,6 +13,7 @@ Installers and setup guides that connect Claude Desktop on Windows to design and
 | `sketchup/` | SketchUp | [2ez4gcx/sketchup-mcp](https://github.com/2ez4gcx/sketchup-mcp) (Claude extension `.mcpb` + SU MCP Bridge `.rbz` 1.9.0, pinned and checked by SHA-256) | Install and uninstall `.bat` files and scripts, setup guide, zipped bundle. The last step (Install in Claude's Extensions settings) is one click by the user |
 | `3dsmax/` | 3ds Max | [cl0nazepamm/3dsmax-mcp](https://github.com/cl0nazepamm/3dsmax-mcp) (official Setup.exe 2.0.1, pinned and checked by SHA-256) | Install and uninstall `.bat` files and scripts, setup guide, zipped bundle |
 | `civil3d/` | Civil 3D 2024 | [HorizunGroup/horizun-civil3d-mcp](https://github.com/HorizunGroup/horizun-civil3d-mcp) (Community release zip 0.9.7, pinned and checked by SHA-256) | Install and uninstall `.bat` files and scripts, setup guide, zipped bundle. Civil 3D 2023 and older are not supported |
+| `zwcad/` | ZWCAD and ZWCAD Mechanical | [zwcad/ZWCAD-MCP](https://github.com/zwcad/ZWCAD-MCP) by ZWSOFT (offline package 1.5.2 with its own Python, pinned and checked by SHA-256) | Install and uninstall `.bat` files and scripts, setup guide, zipped bundle. Usage statistics are switched off, and the setup fixes an unescaped-text bug in the Mechanical balloon tool |
 
 `MCP_Setup_Guide.pdf` is the general guide that covers all of these.
 
@@ -41,3 +42,5 @@ powershell -ExecutionPolicy Bypass -File .\setup-excel-mcp.ps1
 - **Revit fails on first launch with a pywin32 lock error:** install the dependencies by hand first, or use a dedicated venv.
 - **Two Revit MCP extensions conflict:** keep only the official extension. The disabled fork is kept as a local backup and isn't committed to git.
 - **Civil 3D on 2023 or older:** no Civil 3D MCP server with a ready-built plugin supports these versions. Horizun's plugin loads only on 2024 to 2026.
+- **ZWCAD on PCs that can't reach github.com:** put `zwcad-mcp-1.5.2-win-x64-offline.zip` from the [v1.5.2 release](https://github.com/zwcad/ZWCAD-MCP/releases/tag/v1.5.2) next to `INSTALL-ZWCAD-MCP.bat`. The setup uses that copy and still checks its SHA-256.
+- **ZWCAD server doesn't start:** antivirus or app-control rules may block `python.exe` in `%LOCALAPPDATA%\Programs\ZWCAD-MCP`. Allow it, then run the setup again.
