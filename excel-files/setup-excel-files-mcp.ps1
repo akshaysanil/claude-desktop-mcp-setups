@@ -1,7 +1,8 @@
 <#
   Excel Files MCP (haris-musa/excel-mcp-server 2.5.4) -> Claude Desktop
   Claude reads and edits Excel files (.xlsx, .xlsm) directly, without opening the Excel app,
-  and can find a workbook by name in the user's folders.
+  and finds workbooks and folders by name anywhere on the PC's local drives. While a workbook
+  is open in Excel, Claude edits it live in that Excel window, so the user watches the changes.
 
   Run this while LOGGED IN AS THE WINDOWS USER who uses Claude, in a normal (NOT "Run as Administrator") PowerShell:
 
@@ -225,6 +226,7 @@ catch {
 $errText = $proc.StandardError.ReadToEndAsync()
 $proc.StandardInput.NewLine = "`n"
 $ok = $false
+$live = $false
 $problem = 'it did not answer'
 try {
     $proc.StandardInput.WriteLine('{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"setup-check","version":"1"}}}')
@@ -236,7 +238,11 @@ try {
         $proc.StandardInput.WriteLine('{"jsonrpc":"2.0","id":2,"method":"tools/list"}')
         $proc.StandardInput.Flush()
         $line = $proc.StandardOutput.ReadLineAsync()
-        if ($line.Wait(60000) -and $line.Result -match '"find_workbooks"' -and $line.Result -match '"read_range"') { $ok = $true }
+        if ($line.Wait(60000) -and $line.Result -match '"find_workbooks"' -and $line.Result -match '"find_folders"' -and
+            $line.Result -match '"read_range"') {
+            $ok = $true
+            $live = $line.Result -match '"open_in_excel"'   # live editing needs pywin32 to load
+        }
         else { $problem = 'its tool list was incomplete' }
     }
 } catch { $problem = $_.Exception.Message }
@@ -247,7 +253,13 @@ if (-not $ok) {
     Stop-Setup ("The server started but $problem.`n$err`n" +
         "If Smart App Control or antivirus is active, it may have stopped the program.")
 }
-Write-Host "  server answers OK (find_workbooks and the Excel tools are there)"
+Write-Host "  server answers OK (find_workbooks, find_folders and the Excel tools are there)"
+if ($live) {
+    Write-Host "  live editing of workbooks open in Excel is available"
+} else {
+    Write-Host ("  NOTE: live editing is not available (the pywin32 package did not load), so Claude will`n" +
+        "  ask for a workbook to be closed in Excel before changing it. Everything else works.") -ForegroundColor Yellow
+}
 
 # 8. Add the server to the Claude Desktop config(s), keeping every other MCP server.
 Write-Step "Updating Claude Desktop config"
@@ -304,9 +316,14 @@ Next:
      "Find my Excel file named <a few words from its name> and list its sheets. Don't change it."
 
 Tips:
-  - No full path needed: give a few words of the file name, and the folder or drive if you know it,
-    for example "the Mosque 138 file in E:\other works" or "the budget file in Documents".
-  - Excel does not need to be open. Close a workbook in Excel before asking Claude to change it.
+  - No full path needed: give a few words of the file name, and the folder if you know it,
+    for example "the Mosque 138 file in other works" or "the budget file in Documents".
+    Claude looks for that folder anywhere on the PC's drives.
+  - New files go in the folder you name. If that folder doesn't exist yet, Claude asks before creating it.
+  - Excel does not need to be open. If a workbook IS open in Excel, Claude edits it live in that
+    window: you see each change, nothing is saved until you save (or ask Claude to), and Ctrl+Z
+    can't undo Claude's changes. Charts, pivot tables and some other changes need the file closed.
+  - To watch Claude work, ask it to open the file in Excel first.
   - Old .xls files: open them in Excel and use File -> Save As -> .xlsx first.
   - If Claude can't open a file on a network drive, copy it to Documents first.
 "@
