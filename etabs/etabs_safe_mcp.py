@@ -13,6 +13,9 @@ This launcher adds three guards before the server starts, then runs etabs_mcp.py
    part, and may not name a program or script (.exe, .bat, .ps1...).
 3. CSV files written by get_table / get_results (csv_path) must be .csv files and pass the same check.
 
+It also adds the company design standard (company_standard.py and company_standard.json): server instructions,
+a company_standards tool (check / apply) and a warning when concrete design runs under another code.
+
 Run by Claude Desktop as:  python.exe -I etabs_safe_mcp.py
 """
 
@@ -159,6 +162,12 @@ csi_com.invoke = guarded_invoke
 csi_com.connect = guarded_connect
 
 import csi_tools  # noqa: E402
+
+# The company design standard. Imported after the patches above, so its own API calls pass the same guards.
+sys.path.insert(0, HERE)
+import company_standard  # noqa: E402
+
+csi_tools.FastMCP = company_standard.fastmcp_class(csi_tools.FastMCP)
 
 
 def _guarded_open(file, mode='r', *args, **kwargs):

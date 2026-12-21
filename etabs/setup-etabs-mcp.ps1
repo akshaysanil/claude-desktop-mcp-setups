@@ -8,6 +8,9 @@
     - file paths sent to ETABS are checked: no network (\\server) paths, and nothing but opening a model may
       touch Windows, Program Files, ProgramData or the Startup folders; models are saved as .edb only;
     - CSV exports must be .csv files and pass the same check.
+  It also applies the company design standard in company_standard.json (design code, preferences, materials):
+  Claude is told the standard, and a company_standards tool checks a model against it or applies it.
+  To change the standard, edit company_standard.json next to this script, then run setup again.
 
   Run this while LOGGED IN AS THE WINDOWS USER who uses Claude, in a normal (NOT "Run as Administrator") PowerShell:
 
@@ -48,9 +51,15 @@ Write-Host "Setting up ETABS MCP for Windows user: $env:USERNAME ($env:USERPROFI
 # 0a. The files this setup installs must sit next to it (the ZIP must be extracted, not opened).
 $requirements = Join-Path $PSScriptRoot 'requirements.txt'
 $launcherFile = Join-Path $PSScriptRoot 'etabs_safe_mcp.py'
-foreach ($f in @($requirements, $launcherFile)) {
+$standardCode = Join-Path $PSScriptRoot 'company_standard.py'
+$standardFile = Join-Path $PSScriptRoot 'company_standard.json'
+foreach ($f in @($requirements, $launcherFile, $standardCode, $standardFile)) {
     if (-not (Test-Path $f)) { Stop-Setup "$(Split-Path $f -Leaf) was not found next to this script. Extract the whole ZIP to a folder first, then run setup again." }
 }
+# The company standard is meant to be edited, so catch a typo now rather than inside Claude. (The server checks
+# its contents in step 6.)
+try { Get-Content -Raw -Encoding UTF8 $standardFile | ConvertFrom-Json | Out-Null }
+catch { Stop-Setup "company_standard.json is not valid JSON (check commas, quotes and brackets): $($_.Exception.Message)" }
 
 # 0b. ETABS v18 or newer (the API library and database tables the server uses exist since v18; v17 and older
 #     used a different API). The server picks the newest 'ETABS <version>' folder, as found here.
@@ -242,6 +251,8 @@ foreach ($f in $ServerFiles) {
 Copy-Item (Join-Path $unpack 'LICENSE') (Join-Path $serverDir 'LICENSE') -Force -ErrorAction SilentlyContinue
 $launcher = Join-Path $InstallDir 'etabs_safe_mcp.py'
 Copy-Item $launcherFile $launcher -Force
+Copy-Item $standardCode (Join-Path $InstallDir 'company_standard.py') -Force
+Copy-Item $standardFile (Join-Path $InstallDir 'company_standard.json') -Force
 Get-ChildItem $InstallDir -Recurse -File | Unblock-File
 Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
 Write-Host "  Server: $launcher"
@@ -289,12 +300,17 @@ try {
     $proc.StandardInput.Flush()
     # The first start is slow: Windows scans the new Python files.
     $reply = Read-Reply 1 120000
-    if ($reply -and $reply -match '"result"') {
+    if ($reply -and $reply -match 'company design standard could not be loaded: (.*?) Tell the user') {
+        # the message arrives JSON-escaped: \\ for \ and \" for "
+        $why = $Matches[1] -replace '\\\\', '\' -replace '\\"', '"'
+        $problem = "could not load the company standard: $why"
+    }
+    elseif ($reply -and $reply -match '"result"') {
         $proc.StandardInput.WriteLine('{"jsonrpc":"2.0","method":"notifications/initialized"}')
         $proc.StandardInput.WriteLine('{"jsonrpc":"2.0","id":2,"method":"tools/list"}')
         $proc.StandardInput.Flush()
         $reply = Read-Reply 2 60000
-        if ($reply -and $reply -match '"connect"' -and $reply -match '"call_api"' -and $reply -match '"stories"' -and $reply -match '"get_table"') { $ok = $true }
+        if ($reply -and $reply -match '"connect"' -and $reply -match '"call_api"' -and $reply -match '"stories"' -and $reply -match '"get_table"' -and $reply -match '"company_standards"') { $ok = $true }
         else { $problem = 'its tool list was incomplete' }
     }
 } catch { $problem = $_.Exception.Message }
@@ -305,7 +321,7 @@ if (-not $ok) {
     Stop-Setup ("The server started but $problem.`n$err`n" +
         "If Smart App Control or antivirus is active, it may have stopped the program.")
 }
-Write-Host "  server answers OK (18 ETABS tools)"
+Write-Host "  server answers OK (19 ETABS tools, company standard loaded)"
 
 # 7. Add the server to the Claude Desktop config(s), keeping every other MCP server.
 Write-Step "Updating Claude Desktop config"

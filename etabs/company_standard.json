@@ -1,0 +1,76 @@
+{
+  "_about": "Company design standard that Claude applies in ETABS. Values come from R&D's ETABS settings (21 Dec 2026). Strengths and E in MPa, unit weight in kN/m3, thermal coefficient in 1/C. Edit this file in the setup folder before running setup; running setup again copies it to the install folder.",
+
+  "concrete_frame_design": {
+    "code": "ACI 318-11",
+
+    "_preferences": "Same for every project. Names as in ETABS: Design > Concrete Frame Design > View/Revise Preferences.",
+    "preferences": {
+      "Multi-Response Case Design": "Step-by-Step - All",
+      "Number of Interaction Curves": 24,
+      "Number of Interaction Points": 11,
+      "Consider Minimum Eccentricity?": "Yes",
+      "Design for B/C Capacity Ratio?": "Yes",
+      "Ignore Beneficial Pu for Beam Design?": "Yes",
+      "Phi (Tension Controlled)": 0.9,
+      "Phi (Compression Controlled Tied)": 0.65,
+      "Phi (Compression Controlled Spiral)": 0.75,
+      "Phi (Shear and/or Torsion)": 0.75,
+      "Phi (Shear Seismic)": 0.6
+    },
+
+    "_project_preferences": "Change from project to project. Claude asks the user for these on every model and never fills them in.",
+    "project_preferences": [
+      "Seismic Design Category",
+      "Design System Omega0",
+      "Design System Rho",
+      "Design System Sds"
+    ],
+
+    "_field_keys": "Optional. ETABS database-table field key for a preference, used when its name above does not match the table on its own. Example: \"Phi (Shear Seismic)\": \"PhiVSeismic\".",
+    "field_keys": {}
+  },
+
+  "materials": [
+    {
+      "name": "C40/32",
+      "type": "Concrete",
+      "fc": 32,
+      "lightweight": false,
+      "unit_weight": 25,
+      "E": 26587.2,
+      "poisson": 0.2,
+      "thermal": 9.9e-6
+    },
+    {
+      "name": "FY460",
+      "type": "Rebar",
+      "fy": 460,
+      "fu": 610,
+      "fye": 506,
+      "fue": 670,
+      "unit_weight": 78.5,
+      "E": 199948,
+      "thermal": 1.17e-5
+    },
+    {
+      "name": "FY420",
+      "type": "Rebar",
+      "fy": 420,
+      "fu": 558,
+      "fye": 462,
+      "fue": 614,
+      "unit_weight": 78.5,
+      "E": 199948,
+      "thermal": 1.17e-5
+    }
+  ],
+
+  "concrete_material": "C40/32",
+
+  "_rebar_use": "Which rebar material goes where. null means not decided yet: Claude asks the user.",
+  "rebar_use": {
+    "longitudinal": null,
+    "ties": null
+  }
+}
