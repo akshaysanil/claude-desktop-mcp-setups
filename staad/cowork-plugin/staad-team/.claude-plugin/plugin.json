@@ -1,0 +1,6 @@
+{
+  "name": "staad-team",
+  "displayName": "STAAD Team",
+  "version": "0.1.0",
+  "description": "STAAD.Pro agents for Cowork: a model checker that only reads, a modeler, an analysis and design agent, and a report writer for Excel and Word, with the company STAAD standard. Works with the model open in STAAD.Pro on this PC through Bentley's OpenSTAAD MCP Server extension."
+}
