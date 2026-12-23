@@ -1,6 +1,9 @@
 # Disabled third-party Revit extension kept only as a local backup (includes a 28 MB .venv)
 backup_disabled_extensions/
 
+# Older Excel MCP (ExcelMcp hangs on Excel pop-ups); kept locally only, replaced by excel-files/
+/excel/
+
 # Python
 .venv/
 venv/
