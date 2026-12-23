@@ -396,11 +396,11 @@ def instructions(std, error):
     return ('This ETABS server applies the company design standard below.\n'
             + _summary(std) + '\n'
             'How to use it:\n'
-            '- New model: once the model exists, ask the user for the per-project preferences, then call '
+            '- The first time you work with a model in a conversation, call company_standards(action="check") '
+            'without being asked. If anything differs, tell the user in a few lines and offer to apply the standard.\n'
+            '- "apply" changes the model, so call it only after the user agrees, new model or not; the user may want '
+            'to keep an existing model\'s values. Ask for the per-project preferences in the same question, then call '
             'company_standards(action="apply", project_values={...}).\n'
-            '- Existing model (opened or attached): call company_standards(action="check") and report any '
-            'differences. Do not call "apply" on an existing model until the user agrees, because it changes the '
-            'model; the user may want to keep its values.\n'
             '- Before run_design("concrete"), make sure the check passes or the user has agreed to the difference.\n'
             '- Only company_standards writes these settings; do not change them with call_api or edit_table unless '
             'the user asks.')
@@ -426,8 +426,8 @@ def register(mcp):
                           'fixed preferences and the standard materials (changes the model), then checks again. '
                           f'apply needs project_values for this project\'s per-project preferences ({project}): ask '
                           'the user for them, never fill them in. keep_project_values=True leaves the values the model '
-                          'already has (only when the user says so). Ask the user before applying to an existing '
-                          'model.')
+                          'already has (only when the user says so). Ask the user before applying, new model or '
+                          'not.')
     async def company_standards(action: Literal['check', 'apply'] = 'check',
                                 project_values: dict[str, Any] | None = None,
                                 keep_project_values: bool = False) -> dict:
@@ -457,11 +457,12 @@ def wrap_run_design(fn):
     return run_design
 
 
-def fastmcp_class(base):
-    """FastMCP with the company standard's instructions, the company_standards tool and the run_design warning."""
+def fastmcp_class(base, intro=''):
+    """FastMCP with the company standard's instructions (after intro, the launcher's own rules), the
+    company_standards tool and the run_design warning."""
     class CompanyFastMCP(base):
         def __init__(self, *args, **kwargs):
-            kwargs.setdefault('instructions', instructions(STANDARD, LOAD_ERROR))
+            kwargs.setdefault('instructions', '\n\n'.join(t for t in (intro, instructions(STANDARD, LOAD_ERROR)) if t))
             super().__init__(*args, **kwargs)
             register(self)
 

@@ -13,7 +13,9 @@ This launcher adds three guards before the server starts, then runs etabs_mcp.py
    part, and may not name a program or script (.exe, .bat, .ps1...).
 3. CSV files written by get_table / get_results (csv_path) must be .csv files and pass the same check.
 
-It also adds the company design standard (company_standard.py and company_standard.json): server instructions,
+It also attaches to the ETABS the user has open on the first call (upstream needs an explicit connect first), gives
+Claude working rules (work on the open model; never start ETABS, open another file or start a new model unasked),
+and adds the company design standard (company_standard.py and company_standard.json): server instructions,
 a company_standards tool (check / apply) and a warning when concrete design runs under another code.
 
 Run by Claude Desktop as:  python.exe -I etabs_safe_mcp.py
@@ -157,9 +159,61 @@ def guarded_connect(mode, pid=None, program_path=None, visible=True, units='kN_m
     return _upstream_connect(mode, pid, program_path, visible, units)
 
 
+# Claude works on the model the user already has open. Upstream refuses every call until connect is called; here
+# the first call attaches to the running ETABS by itself, so the user never has to ask Claude to connect.
+_upstream_model = csi_com.model
+_upstream_status = csi_com.status
+
+NOT_OPEN = ('ETABS is not open, or Claude cannot reach it. Ask the user to open ETABS with their model (started the '
+            'normal way, not with "Run as administrator"), then try again. Do not start ETABS yourself.')
+
+
+def _attach():
+    try:
+        _upstream_connect('attach')
+    except Exception as e:  # CsiError, or a COM error when ETABS is not running or its API is not registered
+        raise CsiError(f'{NOT_OPEN} Details: {e}') from None
+
+
+def auto_model():
+    if csi_com.STATE['model'] is None:
+        _attach()
+    return _upstream_model()
+
+
+def auto_status():
+    if csi_com.STATE['model'] is None:
+        try:
+            _attach()
+        except CsiError as e:
+            return {'product': csi_com.STATE['product'], 'connected': False, 'message': str(e)}
+    return _upstream_status()
+
+
+WORKING_RULES = (
+    'How to work with ETABS:\n'
+    '- The user has their project open in ETABS. Work on that model. Every tool attaches to the running ETABS by '
+    'itself: you do not need to call connect.\n'
+    '- At the start of a conversation, call status and tell the user in one line which model you are working on '
+    '(model_file; an empty name means a new model that has not been saved yet).\n'
+    '- Never start ETABS (connect with mode "start"), open another file (open_model) or start a new model '
+    '(new_blank_model, or File.New... through call_api) unless the user asks for exactly that. Each of them replaces '
+    'the model the user has open, and its unsaved changes are lost. If you think one is needed, ask first.\n'
+    '- If ETABS is not open, ask the user to open it with their model; do not start it yourself. If a call fails '
+    'because ETABS was closed or restarted, call connect() once and try again.\n'
+    '- The API cannot see the ETABS screen: not the current view, window or display settings. If asked, say so in '
+    'one line and offer what you can read: the model file, stories, grids, objects, sections, materials, load cases, '
+    'results, and the objects the user has selected (call_api("SelectObj.GetSelected")).\n'
+    '- Do not save the model unless the user asks. run_analysis needs a saved model: if model_file is empty, ask the '
+    'user where to save it.')
+
+
 # Patch before csi_tools is imported: it copies invoke and checked by name ("from csi_com import ...").
+# model and status are looked up on csi_com at call time, so patching them here reaches every caller.
 csi_com.invoke = guarded_invoke
 csi_com.connect = guarded_connect
+csi_com.model = auto_model
+csi_com.status = auto_status
 
 import csi_tools  # noqa: E402
 
@@ -167,7 +221,7 @@ import csi_tools  # noqa: E402
 sys.path.insert(0, HERE)
 import company_standard  # noqa: E402
 
-csi_tools.FastMCP = company_standard.fastmcp_class(csi_tools.FastMCP)
+csi_tools.FastMCP = company_standard.fastmcp_class(csi_tools.FastMCP, intro=WORKING_RULES)
 
 
 def _guarded_open(file, mode='r', *args, **kwargs):
