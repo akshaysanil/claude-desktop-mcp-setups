@@ -1,0 +1,2 @@
+# start.cmd must keep Windows (CRLF) line endings: cmd.exe can misread labels in LF files.
+*.cmd -text

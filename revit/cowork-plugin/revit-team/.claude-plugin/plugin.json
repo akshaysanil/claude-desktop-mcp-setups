@@ -1,0 +1,6 @@
+{
+  "name": "revit-team",
+  "displayName": "Revit Team",
+  "version": "0.1.0",
+  "description": "Revit agents for Cowork: a model auditor that only reads, a modeler whose every change you approve in Revit, and a report writer for Excel and Word. Works with the model open in Revit on this PC through the pyRevit MCP bridge."
+}
